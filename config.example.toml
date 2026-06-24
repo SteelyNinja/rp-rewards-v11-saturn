@@ -1,0 +1,26 @@
+# Copy to config.toml and adjust. config.toml is gitignored.
+
+[nodes]
+# Execution-layer JSON-RPC endpoint (archive).
+el_url = "http://localhost:8545"
+# Consensus-layer (beacon) REST endpoint (archive).
+beacon_url = "http://localhost:5052"
+
+[network]
+# Mainnet RocketStorage contract. All other RP contracts are resolved from this.
+rocket_storage = "0x1d8f8f00cfa6758d7bE78336684788Fb0ee0Fa46"
+# Multicall3 (same address on all chains).
+multicall3 = "0xcA11bde05977b3631167028862bE2a173976CA11"
+name = "mainnet"
+# Beacon genesis unix time, for slot<->time conversions.
+genesis_time = 1606824023
+# Interval at which v11/Saturn activated (gates the RPIP-62 consensus-bonus window).
+v11_interval = 46
+
+[paths]
+cache_dir = "data/cache"
+canonical_dir = "data/canonical"
+
+[canonical]
+# Base URL for published canonical reward trees (our test oracle).
+base_url = "https://raw.githubusercontent.com/rocket-pool/rewards-trees/main/mainnet"

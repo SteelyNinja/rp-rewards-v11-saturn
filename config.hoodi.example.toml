@@ -1,0 +1,30 @@
+# Hoodi testnet config. Copy to config.hoodi.toml and select with RP_NETWORK=hoodi.
+# Published reward trees use the network name "testnet", so name = "testnet".
+
+[nodes]
+# Hoodi archive execution-layer JSON-RPC endpoint.
+el_url = "http://localhost:8545"
+# Hoodi archive consensus-layer (beacon) REST endpoint.
+beacon_url = "http://localhost:5052"
+
+[network]
+# Hoodi RocketStorage contract. All other RP contracts are resolved from this.
+# TODO: fill in the Hoodi RocketStorage address.
+rocket_storage = "0x0000000000000000000000000000000000000000"
+# Multicall3 (same address on all chains).
+multicall3 = "0xcA11bde05977b3631167028862bE2a173976CA11"
+# Reward-tree files are published under the "testnet" name.
+name = "testnet"
+# Hoodi beacon genesis unix time.
+genesis_time = 1742213400
+# v11/Saturn activation interval (RPIP-62 consensus-bonus window gate).
+v11_interval = 140
+
+[paths]
+# Network-specific cache dir so interval caches do not collide with mainnet.
+cache_dir = "data/cache/hoodi"
+canonical_dir = "data/canonical"
+
+[canonical]
+# Hoodi reward trees are published under the testnet directory.
+base_url = "https://raw.githubusercontent.com/rocket-pool/rewards-trees/main/testnet"

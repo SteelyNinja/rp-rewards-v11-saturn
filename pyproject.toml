@@ -1,0 +1,19 @@
+[project]
+name = "rp-rewards-v11-saturn"
+version = "0.1.0"
+description = "Clean-room generator for Rocket Pool ruleset v11 (Saturn) reward trees, built from the RPIP spec only."
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32",
+    "eth-utils>=4",
+    "eth-hash[pycryptodome]>=0.7",
+    "eth-abi>=5",
+    "zstandard>=0.22",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["rp_rewards*"]
