@@ -132,6 +132,79 @@ verify step take minutes. Useful flags: `--no-verify` (skip the canonical diff),
 
 ---
 
+## The pipeline, script by script
+
+The whole job is: recompute "who gets paid what this interval" straight from chain
+data, then check it matches the officially published tree. **One script drives
+everything, three go fetch raw chain data, two do the reward maths, and the tree is
+built from the result.**
+
+**`scripts/build_interval.py` — the conductor.** The one command you run. It derives
+the interval boundaries from chain, makes sure the three scans have run (auto-running
+any whose cache is missing), calls the two maths engines, reads each node's reward
+network, builds the Merkle tree, writes the output JSON, and verifies the root + every
+per-node amount + every proof against the published tree. Everything is cached on
+disk, so re-runs are fast and resumable.
+
+### Gathering the raw chain data
+
+These three scans exist because the maths needs to know which validators actually did
+their job — and the only place that truth lives is the beacon and execution chains
+(millions of records), so each scan is parallelised and cached.
+
+- **`scripts/scan_committees.py`** *(the slow one, ~1.5–2 hr cold).* For every epoch in
+  the interval it asks the beacon node *who was assigned to which attestation
+  committee, and how big was each committee*. For each Rocket Pool validator it records
+  exactly which slot / committee / position it was supposed to attest in. This is the
+  roster of duties.
+- **`scripts/scan_attestations.py`** *(~7 min).* Walks every block and reads the
+  attestation bitfields to see which of those assigned duties were *actually included
+  on-chain*. Output per epoch: the set of RP validators who successfully attested —
+  i.e. who showed up and did the work.
+- **`scripts/scan_withdrawals.py`** *(~3 min).* Walks every execution block and records
+  beacon withdrawals going to RP validators (index, slot, amount). This feeds the §5.7
+  consensus-income bonus, which ties extra reward to income actually earned.
+
+### Turning the data into rewards
+
+- **`scripts/check_rpl_full.py` (`compute_rpl`)** computes the **RPL token pot** (§5.4).
+  RPL inflation is split three ways: *collateral RPL* to node operators (weighted by
+  each node's staked RPL, borrowed ETH, RPL price and registration age), *oracle-DAO
+  RPL* split among oDAO members by time served, and *pDAO RPL* — whatever is left. It
+  checks each split lands within a tiny tolerance of its pot and that the three parts
+  sum exactly to the total.
+- **`scripts/compute_sp.py` (`compute_sp`)** computes the **Smoothing-Pool ETH** split
+  (§5.5/§5.7) — the harder one. Each validator earns an attestation *score* per
+  included attestation (depending on bond, fee and bonuses), summed across the
+  interval; the pool balance is shared out by score. It also handles the Saturn paths:
+  the *voter share* (paid to megapool nodes by vote-eligible RPL), the *pDAO share*,
+  and *consensus-income bonuses* (using the withdrawals scan), with affordability
+  scaling so bonuses can't exceed the pool-staker residual. Exclusions are applied —
+  "cheater" nodes (any minipool with ≥3 penalties) are dropped, and per-node
+  opt-in/opt-out windows gate which attestations count — and conservation is enforced
+  exactly (node-op + pool-staker + voter + pDAO == pool balance).
+
+### Building the tree
+
+`build_interval.py` turns those two results into one leaf per node
+(`rp_rewards/rewards/tree.py` does the leaf encoding and tree/proof construction),
+builds the Merkle root, and — the whole point — checks it reproduces the officially
+published root exactly, without ever consulting Rocket Pool's own code.
+
+In one line:
+
+```
+boundaries → [scan_committees → scan_attestations → scan_withdrawals]
+           → compute_rpl (RPL pot) + compute_sp (smoothing ETH)
+           → build leaves → Merkle tree → verify vs published
+```
+
+The scans tell you *what happened on chain*; the two engines turn that into *who is
+owed what*; the tree turns that into the *cryptographic commitment* the protocol
+actually publishes.
+
+---
+
 ## How it works (architecture)
 
 ```
