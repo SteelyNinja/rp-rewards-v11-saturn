@@ -102,7 +102,11 @@ def derive_boundaries(cfg: Config, el: ELClient, bc: BeaconClient,
         cons_end, exec_end = snapshot_end
 
     prev_cons, _ = _snapshot_event(el, resolver_latest, rewards_pool, interval - 1)
-    cons_start = (prev_cons // SLOTS_PER_EPOCH + 1) * SLOTS_PER_EPOCH  # first slot of next epoch
+    # The interval's nominal start slot is the first slot of the next epoch. StartTime
+    # is its wall-clock time even when that slot is missed — symmetric to EndTime,
+    # which uses SnapshotEnd.Slot (the epoch's last slot), not ConsensusEndBlock.
+    start_slot = (prev_cons // SLOTS_PER_EPOCH + 1) * SLOTS_PER_EPOCH
+    cons_start = start_slot
     blk = bc.block(cons_start)
     while blk is None:  # missed start slot: advance to the first proposed block
         cons_start += 1
@@ -119,7 +123,7 @@ def derive_boundaries(cfg: Config, el: ELClient, bc: BeaconClient,
         execution_start_block=exec_start,
         execution_end_block=exec_end,
         snapshot_end_slot=snapshot_end_slot,
-        start_time=cfg.slot_time(cons_start),
+        start_time=cfg.slot_time(start_slot),
         end_time=cfg.slot_time(snapshot_end_slot),
     )
 

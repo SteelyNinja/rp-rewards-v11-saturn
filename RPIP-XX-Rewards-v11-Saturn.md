@@ -241,11 +241,14 @@ previousEpoch       = previousIntervalEvent.ConsensusBlock / slotsPerEpoch
 ConsensusStartBlock = (previousEpoch + 1) · slotsPerEpoch        // first slot of the next epoch
 ```
 
-If `ConsensusStartBlock` is a **missed slot** (no beacon block), advance it slot
-by slot until a proposed block is found; that block fixes `ExecutionStartBlock`
-(`getBlocksAndTimesForInterval`, lines 1750–1783). A pre-merge start instead uses
-`previousIntervalEvent.ExecutionBlock + 1`. `StartTime` = wall-clock time of
-`ConsensusStartBlock`.
+The slot `(previousEpoch + 1) · slotsPerEpoch` is the interval's **nominal start
+slot**. If it is a **missed slot** (no beacon block), advance it slot by slot
+until a proposed block is found; that block fixes `ConsensusStartBlock` /
+`ExecutionStartBlock` (`getBlocksAndTimesForInterval`, lines 1750–1783). A
+pre-merge start instead uses `previousIntervalEvent.ExecutionBlock + 1`.
+`StartTime` = wall-clock time of the **nominal start slot** (not of the advanced
+`ConsensusStartBlock`) — symmetric to `EndTime`, which uses `SnapshotEnd.Slot`
+(the epoch's last slot) rather than `ConsensusEndBlock` (§5.2.2).
 
 #### 5.2.2 Interval end (the snapshot)
 
